@@ -61,12 +61,14 @@ class Vectoriseur:
     def __init__(self, llm: "Ollama | None", modele: str) -> None:
         self.llm = llm
         self.modele = modele
-        self._en_panne_depuis = 0.0
+        self._en_panne_depuis: float | None = None  # pas 0.0 : time.monotonic() part du démarrage de la machine
 
     @property
     def disponible(self) -> bool:
         # Après un échec, on réessaie toutes les 60 s (Ollama a pu être relancé).
-        return self.llm is not None and time.monotonic() - self._en_panne_depuis > 60
+        if self.llm is None:
+            return False
+        return self._en_panne_depuis is None or time.monotonic() - self._en_panne_depuis > 60
 
     def __call__(self, textes: list[str]) -> np.ndarray | None:
         if not textes or not self.disponible:

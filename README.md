@@ -203,7 +203,7 @@ jarvis/
 │   ├── hud/                      serveur local sécurisé + interface
 │   ├── doctor.py · bench.py      diagnostic et mesures
 │   └── assets/                   modèles ONNX embarqués, configuration exemple
-├── tests/                        143 tests, dont un faux serveur Ollama
+├── tests/                        144 tests, dont un faux serveur Ollama
 └── docs/                         guide, machines, sécurité, captures
 ```
 
@@ -225,7 +225,7 @@ jarvis/
 ## Tests
 
 ```bash
-uv run pytest        # 143 tests, environ 30 secondes, sans micro ni modèle réel
+uv run pytest        # 144 tests, environ 30 secondes, sans micro ni modèle réel
 ```
 
 Les mêmes tests tournent automatiquement sur GitHub à chaque modification ([GitHub Actions](.github/workflows/tests.yml)) : c'est ce qu'indique le badge en haut de cette page.

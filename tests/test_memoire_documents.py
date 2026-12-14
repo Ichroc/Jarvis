@@ -115,3 +115,15 @@ def test_recherche_documents_sans_embeddings(config, tmp_path):
     base = BaseDocuments(config.base, None)
     base.indexer([tmp_path], [".md"])
     assert base.rechercher("port SSH par défaut")[0].chemin.endswith("a.md")
+
+
+def test_vectoriseur_disponible_juste_apres_le_demarrage(monkeypatch):
+    """time.monotonic() compte depuis le démarrage de la machine : dans la première minute,
+    le vectoriseur ne doit pas se croire en panne alors qu'il n'a jamais échoué."""
+    import jarvis.memory as memoire
+    monkeypatch.setattr(memoire.time, "monotonic", lambda: 5.0)
+    v = Vectoriseur(object(), "qwen3-embedding:0.6b")
+    assert v.disponible
+    v._en_panne_depuis = 2.0          # un échec il y a 3 s : on attend avant de réessayer
+    assert not v.disponible
+
