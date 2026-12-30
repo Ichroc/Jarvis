@@ -18,7 +18,7 @@ from datetime import datetime
 import numpy as np
 
 from jarvis import tools as registre
-from jarvis.config import IS_APPLE_SILICON, Config
+from jarvis.config import Config
 from jarvis.llm import Ollama, OllamaErreur
 from jarvis.textutils import normaliser
 from jarvis.ui_terminal import banniere, dore, gris, ligne_etat, vert
@@ -107,24 +107,30 @@ def executer(config: Config) -> int:
 
     print("  " + gris("VOIX ET OREILLES"))
     audio_test = None
-    if IS_APPLE_SILICON:
-        try:
+    try:
+        from jarvis.voice.tts import creer_voix
+
+        voix = creer_voix(config, llm)  # la voix que Jarvis utilisera vraiment
+        if voix.joue_seule or voix.nom == "aucune":
+            print(ligne_etat("attention", "Voix", f"{voix.nom} · mesure impossible pour cette voix"))
+        else:
             debut = time.perf_counter()
             premier, morceaux = None, []
-            for bloc in llm.parler(config.voix.modele_tts, PHRASE_TEST, config.voix.voix):
+            for bloc in voix.synthese(PHRASE_TEST):
                 if premier is None:
                     premier = time.perf_counter() - debut
                 morceaux.append(bloc)
             total = time.perf_counter() - debut
-            brut = b"".join(morceaux)
-            pcm = np.frombuffer(brut[: len(brut) // 2 * 2], dtype="<i2")
-            duree_audio = len(pcm) / 24000
-            r["voix"] = {"premier_son_ms": round(premier * 1000), "temps_reel_x": round(duree_audio / total, 1)}
+            pcm = np.concatenate(morceaux) if morceaux else np.zeros(0, dtype=np.int16)
+            duree_audio = len(pcm) / voix.freq
+            r["voix"] = {"nom": voix.nom, "premier_son_ms": round((premier or total) * 1000),
+                         "temps_reel_x": round(duree_audio / total, 1) if total else 0}
+            print(ligne_etat("ok", "Voix", voix.nom))
             print(ligne_etat("ok", "Premier son", f"{r['voix']['premier_son_ms']} ms"))
             print(ligne_etat("ok", "Vitesse de synthèse", f"{r['voix']['temps_reel_x']}× plus rapide que le temps réel"))
-            audio_test = _reechantillonner(pcm.astype(np.float32) / 32768.0, 24000, 16000)
-        except OllamaErreur as e:
-            print(ligne_etat("attention", "Voix Phonon", str(e)))
+            audio_test = _reechantillonner(pcm.astype(np.float32) / 32768.0, voix.freq, 16000)
+    except Exception as e:
+        print(ligne_etat("attention", "Voix", str(e)))
     if audio_test is not None:
         try:
             from jarvis.voice.stt import creer_transcripteur

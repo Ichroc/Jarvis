@@ -193,7 +193,7 @@ main() {
   ok "Ollama $VERSION"
   if [ "$ACCELERATION" = "Apple Silicon" ]; then
     if version_ge "$VERSION" "0.40.11"; then VOIX_PHONON=1
-    else attention "La voix Phonon demande Ollama 0.40.11 ou plus : mets Ollama à jour (sinon, voix de macOS)."; fi
+    else attention "La voix Phonon (secours) demande Ollama 0.40.11 ou plus. La voix principale, Piper, fonctionne sans."; fi
   fi
 
   # ------------------------------------------------------------------ Python

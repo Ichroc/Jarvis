@@ -1067,7 +1067,7 @@ button { cursor: pointer; background: none; border: 0; padding: 0; }
       composants: {
         cerveau: { ok: true, nom: "qwen3.5:9b", detail: "Ollama 0.40.11 · tools · vision · thinking" },
         oreilles: { ok: true, nom: "Whisper large-v3 turbo", detail: "« Hey Jarvis » actif" },
-        voix: { ok: true, nom: "Phonon · Augustin" },
+        voix: { ok: true, nom: "Piper · Jessica" },
         memoire: { ok: true, nom: "14 souvenirs" },
         documents: { ok: true, nom: "212 fichiers indexés" },
         pare_feu: { ok: true, nom: "actif" },
@@ -1078,7 +1078,7 @@ button { cursor: pointer; background: none; border: 0; padding: 0; }
       cpu = Math.max(4, Math.min(60, cpu + (Math.random() - 0.5) * 9 + (occupe ? 6 : -2)));
       R("telemetrie", {
         cpu: Math.round(cpu), ram_utilisee: occupe ? 10.9 : 10.4, ram_totale: 16, batterie: 87, en_charge: false,
-        modeles: [{ nom: "qwen3.5:9b", go: 7.1 }, { nom: "qwen3-embedding:0.6b", go: 0.7 }, { nom: "phonon:fr", go: 0.14 }],
+        modeles: [{ nom: "qwen3.5:9b", go: 7.1 }, { nom: "qwen3-embedding:0.6b", go: 0.7 }],
       });
     }
     async function niveaux(source, ms, base = 0.55) {

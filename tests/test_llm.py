@@ -10,7 +10,7 @@ def test_informations(faux_ollama):
     assert {"qwen3.5:9b", "phonon:fr"} <= llm.noms_modeles()
     assert "tools" in llm.capacites("qwen3.5:9b")
     assert llm.capacites("phonon:fr") == {"speech"}
-    assert llm.voix("phonon:fr") == ["Augustin", "Lucien", "Noémie"]
+    assert llm.voix("phonon:fr") == ["default"]
     assert llm.charges()[0]["name"] == "qwen3.5:9b"
 
 
@@ -49,7 +49,7 @@ def test_vecteurs(faux_ollama):
 
 
 def test_synthese_vocale(faux_ollama):
-    blocs = list(Ollama(faux_ollama.url).parler("phonon:fr", "Bonjour", "Augustin"))
+    blocs = list(Ollama(faux_ollama.url).parler("phonon:fr", "Bonjour", "default"))
     assert sum(len(b) for b in blocs) == 12000
     assert faux_ollama.requetes[-1]["corps"]["response_format"] == "pcm"
 

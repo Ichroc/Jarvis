@@ -55,8 +55,9 @@ class Voix:
     active: bool = True
     moteur: str = "auto"
     modele_tts: str = "phonon:fr"
-    voix: str = "Noémie"
-    voix_piper: str = "fr_FR-siwis-medium"
+    voix: str = ""
+    voix_piper: str = "fr_FR-upmc-medium"
+    locuteur_piper: str = "jessica"
     debit: float = 1.0
     voix_say: str = "Amélie"
     vitesse_say: int = 185

@@ -10,7 +10,7 @@ Ce guide suit une phrase, du micro jusqu'au haut-parleur, et explique chaque bri
  +≈ 800 ms Whisper a transcrit le texte                 voice/stt.py
  +≈ 400 ms le modèle choisit un outil ou écrit           brain.py
  +≈ 300 ms la première phrase est complète              textutils.py
- +≈ 150 ms premier son de la voix de Noémie              voice/tts.py
+ +≈ 200 ms premier son de la voix de Jessica             voice/tts.py
 ```
 
 ---
@@ -110,7 +110,9 @@ Pas besoin de base de données vectorielle : 10 000 morceaux de 1 024 nombres p�
 
 ## 8. La voix
 
-**Phonon** (Gradium, 40 millions de paramètres) génère l'audio par trames de 80 ms et l'envoie **en flux** : le son arrive avant que la phrase entière soit calculée. Il s'appuie sur Pocket TTS et le codec audio Mimi de Kyutai, deux travaux français. Ollama l'exécute avec MLX, jusqu'à plus de 100 fois plus vite que le temps réel sur les puces récentes.
+**Piper** transforme d'abord le texte en phonèmes (avec espeak-ng), puis un petit réseau de neurones (VITS, exporté en ONNX) les change en son, phrase par phrase. Le modèle `fr_FR-upmc-medium` a appris deux voix, Jessica et Pierre : on choisit l'une ou l'autre par son numéro de locuteur (`speaker_id`), c'est le réglage `locuteur_piper`.
+
+**Phonon** (Gradium, 40 millions de paramètres), la voix de secours sur Mac, génère l'audio par trames de 80 ms et l'envoie **en flux** : le son arrive avant que la phrase entière soit calculée. Il s'appuie sur Pocket TTS et le codec audio Mimi de Kyutai, deux travaux français. Ollama l'exécute avec MLX, jusqu'à plus de 100 fois plus vite que le temps réel sur les puces récentes.
 
 Pour que Jarvis parle pendant qu'il réfléchit encore, le `DecoupeurPhrases` (`textutils.py`) reçoit le texte jeton par jeton et libère chaque phrase dès qu'un point est suivi d'un espace, sans se laisser piéger par « M. Dupont », « 3.5 » ou « etc. ». Chaque phrase est nettoyée (pas de Markdown, de lien ni d'emoji), puis jouée par tranches de 100 ms : c'est ce qui permet à **Échap** ou à un nouveau « Hey Jarvis » de couper la parole instantanément.
 

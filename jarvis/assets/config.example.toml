@@ -19,14 +19,14 @@ prechauffage = true          # au lancement, prépare le modèle : la 1re répon
 
 [voix]
 active = true
-moteur = "auto"              # auto | ollama | piper | say | ptts | espeak | aucun
+moteur = "auto"              # auto (Piper, puis Phonon, puis macOS) | piper | ollama | say | ptts | espeak | aucun
 debit = 1.0                  # vitesse de parole : 0,8 plus lent, 1,2 plus rapide
-# Mac Apple Silicon : voix Phonon, servie par Ollama (≥ 0.40.11)
+# Voix Piper, sur le processeur (Mac et Linux), téléchargée une seule fois
+voix_piper = "fr_FR-upmc-medium"  # « jarvis voix » liste les autres (fr_FR-siwis-medium, fr_FR-tom-medium…)
+locuteur_piper = "jessica"   # upmc contient deux voix : jessica (féminine) ou pierre (masculin)
+# Voix Phonon, servie par Ollama (Mac Apple Silicon, Ollama ≥ 0.40.11)
 modele_tts = "phonon:fr"
-voix = "Noémie"              # féminines : Noémie, Coralie, Tiphaine, Maëlys, Orianne, Solène, Ninon, Lilou, Hélène
-                             # masculines : Augustin, Arnaud, Jules, Baptiste, Lucien, Marius
-# Linux (et repli sur Mac) : voix Piper, sur le processeur
-voix_piper = "fr_FR-siwis-medium"  # féminine ; « jarvis voix » liste les autres
+voix = ""                    # vide = « default », la seule voix française fournie par Ollama pour l'instant
 voix_say = "Amélie"          # dernier recours sur Mac : voix intégrée à macOS
 lire_reponses_ecrites = false  # true : Jarvis lit aussi à voix haute les réponses aux questions tapées
 

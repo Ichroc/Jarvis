@@ -46,7 +46,7 @@ def verifier(config: Config) -> list[tuple[str, list[Verif]]]:
                            "MLX et la voix Phonon demandent une puce Apple (M1 à M5) : Jarvis fonctionnera en mode réduit."))
     elif IS_LINUX:
         v.append(Verif("attention", "Linux", platform.platform(),
-                       "Parfait pour tester. Sur Linux, la voix passe par ptts ou espeak-ng et la transcription par le processeur."))
+                       "Parfait pour tester. Sur Linux, la voix passe par Piper et la transcription par le processeur."))
     else:
         v.append(Verif("attention", "Système non testé", platform.platform()))
     if not IS_APPLE_SILICON:
@@ -117,6 +117,12 @@ def verifier(config: Config) -> list[tuple[str, list[Verif]]]:
             else:
                 v.append(Verif("ko" if role == "cerveau" else "attention", f"Modèle {role}", f"{modele} absent",
                                f"Lance : ollama pull {modele}"))
+        if config.voix.voix and config.voix.modele_tts in installes and (
+                IS_APPLE_SILICON and config.voix.moteur in ("auto", "ollama")):
+            disponibles = llm.voix(config.voix.modele_tts)
+            if disponibles and config.voix.voix not in disponibles:
+                v.append(Verif("attention", "Voix Phonon", f"« {config.voix.voix} » absente de {config.voix.modele_tts}",
+                               f"Disponibles : {', '.join(disponibles)}. Mets voix = \"\" dans [voix]."))
         if config.cerveau.modele in installes:
             caps = llm.capacites(config.cerveau.modele)
             manque = [c for c in ("tools",) if c not in caps]
@@ -156,8 +162,10 @@ def verifier(config: Config) -> list[tuple[str, list[Verif]]]:
         v.append(Verif("ko", "Modèles d'écoute", str(e)))
     if _importable("piper"):
         modele = config.dossier / "voix" / f"{config.voix.voix_piper}.onnx"
-        v.append(Verif("ok", "Voix Piper", config.voix.voix_piper + ("" if modele.exists()
-                       else " · sera téléchargée au premier lancement (≈ 60 Mo)")))
+        nom = config.voix.voix_piper + (f" · {config.voix.locuteur_piper.capitalize()}"
+                                        if config.voix.locuteur_piper else "")
+        v.append(Verif("ok", "Voix Piper", nom + ("" if modele.exists()
+                       else " · sera téléchargée au premier lancement (≈ 77 Mo)")))
     elif not IS_APPLE_SILICON:
         v.append(Verif("attention", "Voix Piper", "absente", "Lance : uv sync (installe piper-tts)"))
     if IS_MAC:

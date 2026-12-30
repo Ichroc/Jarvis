@@ -8,7 +8,7 @@ Jarvis tourne avec **le même code** sur un vieux ThinkPad sous Linux et sur un 
 | Système | Linux (Ubuntu) | macOS |
 | Rôle | Tester Jarvis, développer, apprendre | Utiliser Jarvis au quotidien, à la voix |
 | Cerveau | `qwen3.5:4b` (3,3 Go) | `qwen3.5:9b` (6,6 Go) |
-| Voix | Piper « Siwis », féminine, naturelle | Phonon « Noémie », féminine, très naturelle |
+| Voix | Piper « Siwis », féminine, naturelle | Piper « Jessica », féminine, naturelle |
 | Oreilles | Whisper small, sur le processeur | Whisper large-v3 turbo, sur le GPU (MLX) |
 
 ---
@@ -71,7 +71,7 @@ Sur le Mac, la mémoire unifiée sert à la fois au processeur et au GPU : le mo
 | Cerveau | `qwen3.5:4b` | `qwen3.5:9b` | bande passante mémoire (voir plus haut) |
 | Mémoire et documents | `qwen3-embedding:0.6b` | `qwen3-embedding:0.6b` | petit modèle, rapide partout |
 | Transcription | faster-whisper `small`, int8, processeur | mlx-whisper `large-v3-turbo`, GPU | MLX n'existe que sur puce Apple |
-| Voix | Piper `fr_FR-siwis-medium` (63 Mo, processeur) | Phonon 40M « Noémie » via Ollama | Ollama ne sert les voix Phonon que sur Mac Apple Silicon ; Piper tourne vite même sur 2 cœurs |
+| Voix | Piper `fr_FR-siwis-medium` (63 Mo, processeur) | Piper `fr_FR-upmc-medium`, locuteur « jessica » (77 Mo) | Choisie à l'oreille ; Phonon via Ollama n'a qu'une voix française. Piper tourne vite même sur 2 cœurs |
 | « Hey Jarvis » | openWakeWord (ONNX) | openWakeWord (ONNX) | ≈ 1 ms par bloc de son : tourne partout |
 | Détection de fin de phrase | Silero VAD (ONNX) | Silero VAD (ONNX) | idem |
 | Paquets système | `libportaudio2` (proposé par l'installateur) | rien à ajouter | le micro passe par PortAudio sous Linux |
@@ -97,7 +97,7 @@ Estimations, à remplacer par tes vraies mesures avec `jarvis bench`.
 |---|---|---|
 | Conversation écrite (`jarvis chat`) | ✓ | ✓ |
 | HUD et « Hey Jarvis » | ✓ | ✓ |
-| Voix naturelle | ✓ Piper (bonne) | ✓ Phonon (excellente) |
+| Voix naturelle | ✓ Piper « Siwis » | ✓ Piper « Jessica » (Phonon en secours) |
 | Outils (rappels, notes, météo, terminal…) | ✓ | ✓ |
 | Recherche dans tes documents | ✓ (indexation plus lente) | ✓ |
 | Regarder l'écran (vision) | ✓ mais très lent | ✓ |

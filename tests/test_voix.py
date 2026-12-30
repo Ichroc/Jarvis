@@ -8,14 +8,14 @@ from jarvis.voice.tts import Orateur, Voix, VoixOllama
 
 
 def test_voix_ollama_reconstruit_les_echantillons(faux_ollama):
-    voix = VoixOllama(Ollama(faux_ollama.url), "phonon:fr", "Augustin")
+    voix = VoixOllama(Ollama(faux_ollama.url), "phonon:fr", "default")
     morceaux = list(voix.synthese("Bonjour Monsieur."))
     pcm = np.concatenate(morceaux)
     assert pcm.dtype == np.int16 and len(pcm) == 6000  # les blocs HTTP impairs sont recollés proprement
     t = np.arange(6000) / 24000
     attendu = (8000 * np.sin(2 * np.pi * 440 * t)).astype(np.int16)
     assert np.abs(pcm.astype(int) - attendu.astype(int)).max() <= 1
-    assert voix.nom == "Phonon · Augustin"
+    assert voix.nom == "Phonon · default"
 
 
 class VoixTest(Voix):
@@ -67,6 +67,7 @@ import pytest  # noqa: E402
 from jarvis.voice import tts  # noqa: E402
 
 SIWIS = "fr_FR-siwis-medium"
+UPMC = "fr_FR-upmc-medium"
 
 
 @pytest.fixture
@@ -88,12 +89,13 @@ def faux_piper(monkeypatch):
             self.audio_int16_array = echantillons
 
     class FauxPiperVoice:
-        config = SimpleNamespace(sample_rate=22050)
-
         @classmethod
         def load(cls, chemin):
             voix = cls()
             voix.chemin = chemin
+            # Comme le vrai fr_FR-upmc-medium.onnx.json : deux locuteurs, jessica par défaut.
+            locuteurs = {"jessica": 0, "pierre": 1} if "upmc" in chemin else {}
+            voix.config = SimpleNamespace(sample_rate=22050, speaker_id_map=locuteurs, default_speaker_id=0)
             return voix
 
         def synthesize(self, texte, syn_config=None):
@@ -102,8 +104,8 @@ def faux_piper(monkeypatch):
                 yield Morceau(np.full(220, len(phrase), dtype=np.int16))
 
     class SynthesisConfig:
-        def __init__(self, length_scale=None):
-            self.length_scale = length_scale
+        def __init__(self, speaker_id=None, length_scale=None):
+            self.speaker_id, self.length_scale = speaker_id, length_scale
 
     piper.PiperVoice, piper.SynthesisConfig = FauxPiperVoice, SynthesisConfig
     module_dl.download_voice = download_voice
@@ -147,12 +149,56 @@ def test_voix_auto_sur_mac(config, faux_ollama, faux_piper, monkeypatch):
     monkeypatch.setattr(tts, "IS_MAC", True)
     monkeypatch.setattr(tts.shutil, "which", lambda commande: None)
     llm = Ollama(faux_ollama.url)
-    assert tts.moteurs_possibles(config, llm) == ["ollama", "piper", "say"]
+    assert tts.moteurs_possibles(config, llm) == ["piper", "ollama", "say"]
     voix = tts.creer_voix(config, llm)
-    assert isinstance(voix, tts.VoixOllama) and voix.nom == "Phonon · Noémie"
+    assert isinstance(voix, tts.VoixPiper) and voix.nom == "Piper · Jessica"
+    faux_piper["panne"] = True  # Piper impossible à télécharger : Phonon prend le relais
+    config.voix.voix_piper = "fr_FR-tom-medium"
+    voix = tts.creer_voix(config, llm)
+    assert isinstance(voix, tts.VoixOllama) and voix.nom == "Phonon"
+
+
+def test_voix_jessica_par_defaut(tmp_path, faux_piper):
+    voix = tts.VoixPiper(UPMC, tmp_path / "voix")
+    assert voix.nom == "Piper · Jessica" and voix.locuteurs == {"jessica": 0, "pierre": 1}
+    list(voix.synthese("Bonjour."))
+    assert faux_piper["reglages"].speaker_id is None  # Piper prend alors jessica, son locuteur par défaut
+
+
+def test_choix_du_locuteur(tmp_path, faux_piper, caplog):
+    pierre = tts.VoixPiper(UPMC, tmp_path / "voix", locuteur="Pierre")
+    assert pierre.nom == "Piper · Pierre" and pierre._reglages.speaker_id == 1
+    assert tts.VoixPiper(UPMC, tmp_path / "voix", locuteur="jessica")._reglages.speaker_id == 0
+    inconnu = tts.VoixPiper(UPMC, tmp_path / "voix", locuteur="Bernard")
+    assert inconnu.nom == "Piper · Jessica" and "Bernard" in caplog.text  # repli, sans planter
+    siwis = tts.VoixPiper(SIWIS, tmp_path / "voix", locuteur="jessica")  # voix à un seul locuteur
+    assert siwis.nom == "Piper · Siwis" and siwis._reglages.speaker_id is None
+
+
+def test_creer_voix_transmet_le_locuteur(config, faux_ollama, faux_piper, monkeypatch):
+    monkeypatch.setattr(tts, "IS_APPLE_SILICON", False)
+    monkeypatch.setattr(tts, "IS_MAC", False)
+    config.voix.moteur, config.voix.locuteur_piper = "piper", "pierre"
+    voix = tts.creer_voix(config, Ollama(faux_ollama.url))
+    assert voix.nom == "Piper · Pierre" and voix._reglages.speaker_id == 1
 
 
 def test_voix_phonon_inconnue_repli_sur_la_voix_par_defaut(faux_ollama):
     voix = VoixOllama(Ollama(faux_ollama.url), "phonon:fr", "Inexistante")
     pcm = np.concatenate(list(voix.synthese("Bonjour.")))
     assert len(pcm) == 6000 and voix.nom == "Phonon · voix par défaut"
+
+
+def test_commande_voix_sur_mac(config, faux_ollama, faux_piper, monkeypatch, capsys):
+    from jarvis import cli
+
+    (config.dossier / "config.toml").write_text(f'[cerveau]\nhote_ollama = "{faux_ollama.url}"\n', encoding="utf-8")
+    monkeypatch.setattr(tts, "IS_APPLE_SILICON", True)
+    monkeypatch.setattr(tts, "IS_MAC", True)
+    monkeypatch.setattr(tts.shutil, "which", lambda commande: None)
+    assert cli.main(["voix"]) == 0
+    sortie = capsys.readouterr().out
+    assert "piper, ollama" in sortie and "fr_FR-upmc-medium (jessica)" in sortie and "default" in sortie
+    # Une voix Phonon qu'Ollama ne fournit pas : message clair, sans rien jouer.
+    assert cli.main(["voix", "--essayer", "Noémie"]) == 1
+    assert "Disponibles : default" in capsys.readouterr().out

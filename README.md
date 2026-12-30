@@ -11,7 +11,7 @@
   ◉ écoute          Silero VAD repère la fin de ta phrase
   ◌ transcription   Whisper large-v3 turbo, sur le GPU du Mac (MLX)
   ◎ réflexion       Qwen3.5 9B choisit l'outil météo, le pare-feu l'autorise
-  ♪ parole          Phonon (voix « Noémie ») commence à parler dès la première phrase
+  ♪ parole          Piper (voix « Jessica ») commence à parler dès la première phrase
 « Cet après-midi à Angers, comptez 14 à 16 °C. Une averse est probable vers 18 h :
   un parapluie serait prudent, Monsieur. »
 ```
@@ -28,7 +28,7 @@
 |---|---|---|
 | Machine | Lenovo ThinkPad T460 · Intel Core 6ᵉ gén., 2 cœurs, 16 Go DDR3L, sans GPU utile | MacBook Air M5 · 10 cœurs, GPU avec accélérateurs IA, 16 Go unifiés à 153 Go/s |
 | Cerveau | `qwen3.5:4b` · ≈ 2 à 4 jetons/s | `qwen3.5:9b` · ≈ 20 à 25 jetons/s |
-| Voix et oreilles | Piper « Siwis » (féminine) · Whisper small (processeur) | Phonon « Noémie » (féminine) · Whisper turbo (GPU) |
+| Voix et oreilles | Piper « Siwis » (féminine) · Whisper small (processeur) | Piper « Jessica » (féminine) · Whisper turbo (GPU) |
 | Réponse vocale | 15 s à 1 min | ≈ 2 à 3 s |
 
 L'installateur détecte la machine et choisit seul. Fiches techniques, calculs et explications : **[docs/MACHINES.md](docs/MACHINES.md)**.
@@ -65,7 +65,7 @@ flowchart LR
     C <--> F{"Pare-feu<br/>éthique"}
     F <--> X["26 outils"]
     C <--> S[("Mémoire<br/>SQLite + vecteurs")]
-    C --> P["Voix<br/>Phonon · Noémie"] --> H((Haut-parleur))
+    C --> P["Voix<br/>Piper · Jessica"] --> H((Haut-parleur))
 ```
 
 | Brique | Modèle | Disque | Mémoire vive |
@@ -73,14 +73,14 @@ flowchart LR
 | Cerveau | Qwen3.5 9B (Q4_K_M) · outils, vision, réflexion · 201 langues | 6,6 Go | ≈ 7 Go |
 | Mémoire et documents | Qwen3-Embedding 0.6B | 0,64 Go | ≈ 0,7 Go |
 | Oreilles | Whisper large-v3 turbo (MLX, GPU du Mac) | 1,6 Go | ≈ 1,6 Go |
-| Voix | Phonon 40M français, servi par Ollama | 0,13 Go | 0,14 Go |
+| Voix | Piper « Jessica » (`fr_FR-upmc-medium`), sur le processeur | 0,08 Go | ≈ 0,1 Go |
 | « Hey Jarvis » et fin de phrase | openWakeWord + Silero VAD (ONNX, embarqués) | 6 Mo | < 50 Mo |
 | Jarvis lui-même | Python, HUD | ≈ 1 Go | ≈ 0,3 Go |
 | **Total** | | **≈ 10 Go** | **≈ 9,8 Go en pleine conversation** |
 
 Sur un Mac de 16 Go, il reste environ 6 Go pour macOS, un navigateur et ton éditeur de code. Ollama décharge le modèle de mémoire après 30 minutes sans demande (réglable).
 
-**Vitesse attendue** sur un MacBook Air M5 16 Go (estimations, `jarvis bench` mesure les tiennes) : environ 20 à 25 jetons par seconde, soit 5 fois plus vite qu'on ne parle ; moins d'une seconde de transcription ; premier son de la voix en 0,1 à 0,2 s. Entre la fin de ta phrase et le premier son : **environ 2 à 3 secondes**, un peu plus quand Jarvis doit utiliser un outil. Au lancement, Jarvis se **préchauffe** : il charge ses modèles et lit une fois pour toutes sa personnalité et ses 26 outils (≈ 3 600 jetons). Même ta première question est donc aussi rapide que les suivantes.
+**Vitesse attendue** sur un MacBook Air M5 16 Go (estimations, `jarvis bench` mesure les tiennes) : environ 20 à 25 jetons par seconde, soit 5 fois plus vite qu'on ne parle ; moins d'une seconde de transcription ; premier son de la voix en 0,1 à 0,3 s (estimation). Entre la fin de ta phrase et le premier son : **environ 2 à 3 secondes**, un peu plus quand Jarvis doit utiliser un outil. Au lancement, Jarvis se **préchauffe** : il charge ses modèles et lit une fois pour toutes sa personnalité et ses 26 outils (≈ 3 600 jetons). Même ta première question est donc aussi rapide que les suivantes.
 
 ---
 
@@ -100,7 +100,7 @@ La commande `jarvis` n'existe qu'après l'installation : c'est `install.sh` qui 
 <summary>Installation manuelle, étape par étape</summary>
 
 ```bash
-# 1. Ollama ≥ 0.40.11 (pour la voix Phonon) : https://ollama.com/download
+# 1. Ollama : https://ollama.com/download (≥ 0.40.11 pour la voix Phonon de secours)
 # 2. uv, le gestionnaire Python
 brew install uv
 # 3. Dépendances (Python 3.12 est installé automatiquement par uv)
@@ -119,7 +119,7 @@ uv run jarvis
 
 ### Tester dès maintenant sur ton Linux
 
-Le même `bash install.sh` fonctionne sous Linux, en mode réduit. Il propose d'installer le paquet `libportaudio2` (micro et haut-parleur). La transcription passe par le processeur (faster-whisper) et la voix par **Piper** : une voix féminine naturelle (« Siwis », 63 Mo, téléchargée une seule fois), assez légère pour un vieux processeur, car Ollama ne sert les voix Phonon que sur Mac pour l'instant.
+Le même `bash install.sh` fonctionne sous Linux, en mode réduit. Il propose d'installer le paquet `libportaudio2` (micro et haut-parleur). La transcription passe par le processeur (faster-whisper). La voix passe par **Piper**, comme sur Mac : « Jessica » (77 Mo, téléchargée une seule fois) ou « Siwis », deux voix féminines naturelles, assez légères pour un vieux processeur.
 
 Sur un portable sans carte graphique (un ThinkPad, par exemple), tout repose sur le processeur. L'installateur le détecte et propose le modèle léger **qwen3.5:4b**, deux fois plus rapide que le 9B. Compte tout de même quelques minutes de préchauffage au lancement, puis de l'ordre de 15 secondes à une minute par réponse (estimation) : assez pour tout tester, la fluidité viendra avec le Mac.
 
@@ -138,7 +138,7 @@ Quand tu passeras sur le Mac, copie le dossier et relance `bash install.sh` : le
 | `jarvis bench` | mesure les vraies performances de ton Mac |
 | `jarvis index ~/Documents/ESEO` | indexe tes cours et PDF pour la recherche |
 | `jarvis memoire` | affiche ce que Jarvis a retenu (`--oublier N` pour effacer) |
-| `jarvis voix --essayer Lucien` | écoute une autre voix |
+| `jarvis voix --essayer fr_FR-upmc-medium --locuteur pierre` | écoute une autre voix |
 | `jarvis dire "Bonjour"` | fait parler Jarvis |
 | `jarvis journal` | les dernières actions du journal d'audit |
 | `jarvis config` | emplacement et état de la configuration |
@@ -161,7 +161,7 @@ Pour changer : `ollama pull qwen3.5:4b`, puis `modele = "qwen3.5:4b"` dans la se
 
 **Petites astuces**
 
-- Voix : `jarvis voix` liste celles de ta machine, `jarvis voix --essayer <nom>` les fait entendre. Sur Mac, neuf voix féminines Phonon (Noémie, Coralie, Solène…) et six masculines (Augustin, Lucien…) ; sous Linux, les voix Piper (`fr_FR-siwis-medium` féminine, `fr_FR-tom-medium` masculine…). Le réglage `debit` accélère ou ralentit la parole.
+- Voix : `jarvis voix` liste celles de ta machine, `jarvis voix --essayer <nom>` les fait entendre. Par défaut, Jarvis parle avec **Jessica**, la voix féminine de Piper `fr_FR-upmc-medium`. Le même modèle contient **Pierre**, une voix masculine : `locuteur_piper = "pierre"`. Autres voix Piper : `fr_FR-siwis-medium` (féminine), `fr_FR-tom-medium` (masculine). Sur Mac, la voix Phonon d'Ollama reste disponible (`moteur = "ollama"`), mais Ollama n'en fournit qu'une en français, « default ». Le réglage `debit` accélère ou ralentit la parole.
 - Whisper écrit mal un nom propre ? Ajoute-le à `vocabulaire` dans `[oreilles]`.
 - Jarvis se déclenche tout seul ? Monte `seuil_activation` à 0,6 ou 0,7.
 - Le **mode confidentiel** (bouton du HUD) coupe tous les outils internet : pratique en réunion ou en entretien.
@@ -203,7 +203,7 @@ jarvis/
 │   ├── hud/                      serveur local sécurisé + interface
 │   ├── doctor.py · bench.py      diagnostic et mesures
 │   └── assets/                   modèles ONNX embarqués, configuration exemple
-├── tests/                        144 tests, dont un faux serveur Ollama
+├── tests/                        148 tests, dont un faux serveur Ollama
 └── docs/                         guide, machines, sécurité, captures
 ```
 
@@ -216,7 +216,8 @@ jarvis/
 | `zsh: command not found: jarvis` | La commande est créée par l'installation : lance `bash install.sh` depuis le dossier qui contient `install.sh`, puis ouvre un nouveau terminal. Si tu as refusé l'ajout au PATH : `~/.local/bin/jarvis`. |
 | Réponses très lentes sur un PC sans carte graphique | Passe au modèle léger : `ollama pull qwen3.5:4b`, puis `modele = "qwen3.5:4b"` dans `~/.jarvis/config.toml`. Encore plus rapide, mais moins fiable : `qwen3.5:2b`. |
 | « Hey Jarvis » ne réagit pas | `jarvis doctor` vérifie le signal du micro ; autorise ton terminal dans Réglages Système > Confidentialité et sécurité > Micro. |
-| La voix est celle de macOS, pas Noémie | Ollama doit être en 0.40.11 ou plus, puis `ollama pull phonon:fr`. |
+| La voix est celle de macOS, pas Jessica | Lance `uv sync` (installe Piper), puis `jarvis voix --essayer fr_FR-upmc-medium` : la voix se télécharge. |
+| « Voix … inconnue de phonon:fr » | Ollama ne fournit qu'une voix française Phonon : mets `voix = ""` dans `[voix]`. |
 | Réponses lentes | Demande « Comment va mon Mac ? » : si la mémoire d'échange grimpe, passe au profil Éco. |
 | « Le port 7777 est déjà utilisé » | Jarvis tourne déjà, ou lance `jarvis --port 7778`. |
 | Jarvis ne voit pas ton écran | Autorise ton terminal dans Réglages Système > Enregistrement de l'écran. |
@@ -225,7 +226,7 @@ jarvis/
 ## Tests
 
 ```bash
-uv run pytest        # 144 tests, environ 30 secondes, sans micro ni modèle réel
+uv run pytest        # 148 tests, environ 30 secondes, sans micro ni modèle réel
 ```
 
 Les mêmes tests tournent automatiquement sur GitHub à chaque modification ([GitHub Actions](.github/workflows/tests.yml)) : c'est ce qu'indique le badge en haut de cette page.
@@ -234,4 +235,4 @@ Les tests utilisent un faux serveur Ollama qui parle exactement le même protoco
 
 ## Licences
 
-Le code de Jarvis est sous licence MIT (voir [LICENSE](LICENSE)). Les modèles ont leurs propres licences : Qwen3.5 et Qwen3-Embedding (Apache 2.0), Whisper (MIT), Silero VAD (MIT), openWakeWord (code Apache 2.0, modèle « hey jarvis » CC BY-NC-SA 4.0), **Phonon 40M français (CC BY-NC 4.0)**. Les deux licences « NC » autorisent un usage personnel, pas commercial. Détails : [THIRD_PARTY.md](THIRD_PARTY.md).
+Le code de Jarvis est sous licence MIT (voir [LICENSE](LICENSE)). Les modèles ont leurs propres licences : Qwen3.5 et Qwen3-Embedding (Apache 2.0), Whisper (MIT), Silero VAD (MIT), openWakeWord (code Apache 2.0, modèle « hey jarvis » CC BY-NC-SA 4.0), **Phonon 40M français (CC BY-NC 4.0)**, voix Piper « upmc » (CC BY-SA 4.0). Les deux licences « NC » autorisent un usage personnel, pas commercial. Détails : [THIRD_PARTY.md](THIRD_PARTY.md).

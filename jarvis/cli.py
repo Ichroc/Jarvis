@@ -283,7 +283,8 @@ def cmd_voix(args) -> int:
         except OllamaErreur as e:
             print(rouge(f"  {e}"))
     if "piper" in moteurs:
-        print("  " + blanc("Piper") + gris(f" · actuelle : {cfg.voix.voix_piper}"))
+        actuelle = cfg.voix.voix_piper + (f" ({cfg.voix.locuteur_piper})" if cfg.voix.locuteur_piper else "")
+        print("  " + blanc("Piper") + gris(f" · actuelle : {actuelle}"))
         for n, description in VOIX_PIPER_FR.items():
             print("    " + (arc("● ") if n == cfg.voix.voix_piper else "  ") + n.ljust(22) + gris(description))
         print()
@@ -291,11 +292,21 @@ def cmd_voix(args) -> int:
         nom = args.essayer
         try:
             if nom.startswith("fr_") or "ollama" not in moteurs:
-                voix = VoixPiper(nom, cfg.dossier / "voix", cfg.voix.debit)
+                locuteur = args.locuteur if args.locuteur is not None else (
+                    cfg.voix.locuteur_piper if nom == cfg.voix.voix_piper else "")
+                voix = VoixPiper(nom, cfg.dossier / "voix", cfg.voix.debit, locuteur)
                 reglage = f'[voix] voix_piper = "{nom}"'
+                if voix.locuteurs:
+                    choisi = voix.nom.split("· ")[-1].lower()
+                    reglage += f' et locuteur_piper = "{choisi}" ({" ou ".join(voix.locuteurs)})'
             else:
-                voix = VoixOllama(llm, cfg.voix.modele_tts, nom)
-                reglage = f'[voix] voix = "{nom}"'
+                disponibles = llm.voix(cfg.voix.modele_tts)
+                if disponibles and nom not in disponibles:
+                    print(rouge(f"  Voix « {nom} » absente de {cfg.voix.modele_tts}. Disponibles : "
+                                f"{', '.join(disponibles)}"))
+                    return 1
+                voix = VoixOllama(llm, cfg.voix.modele_tts, "" if nom == "default" else nom)
+                reglage = f'[voix] moteur = "ollama" et voix = "{nom}"'
         except Exception as e:
             print(rouge(f"  Voix « {nom} » impossible à charger : {e}"))
             return 1
@@ -307,7 +318,7 @@ def cmd_voix(args) -> int:
         orateur.attendre()
         print(gris(f"  Pour la garder, mets dans ~/.jarvis/config.toml : {reglage}\n"))
     else:
-        exemple = "fr_FR-tom-medium" if "piper" in moteurs else "Coralie"
+        exemple = "fr_FR-upmc-medium --locuteur pierre" if "piper" in moteurs else "default"
         print(gris(f"  Essayer une voix : jarvis voix --essayer {exemple}\n"))
     return 0
 
@@ -385,6 +396,7 @@ def main(argv: list[str] | None = None) -> int:
     m.add_argument("--oublier", type=int, metavar="N")
     v = sous.add_parser("voix", help="liste et essai des voix")
     v.add_argument("--essayer", metavar="NOM")
+    v.add_argument("--locuteur", metavar="NOM", help="voix à plusieurs locuteurs : jessica ou pierre (upmc)")
     d = sous.add_parser("dire", help="fait parler Jarvis")
     d.add_argument("texte", nargs="+")
     cf = sous.add_parser("config", help="configuration")

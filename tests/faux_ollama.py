@@ -59,7 +59,7 @@ class FauxOllama:
             "qwen3-embedding:0.6b": ["embedding"],
             "phonon:fr": ["speech"],
         }
-        self.voix = ["Augustin", "Lucien", "Noémie"]
+        self.voix = ["default"]  # comme le vrai phonon:fr d'Ollama : une seule voix française
         self.delai_morceau = 0.0
         self.version = "0.40.11"
         self.erreur_chat: str | None = None  # simule une panne d'Ollama sur /api/chat

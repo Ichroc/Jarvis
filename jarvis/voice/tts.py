@@ -1,9 +1,10 @@
 """La voix de Jarvis (synthèse vocale), toujours en local.
 
+  piper   Piper (Linux, Mac, Windows), sur le processeur. Voix féminine « Jessica »
+          (fr_FR-upmc-medium), 77 Mo, téléchargée une seule fois. Naturelle et rapide,
+          même sur un vieux PC. C'est la voix par défaut, sur Mac comme sous Linux.
   ollama  Phonon de Gradium servi par Ollama (Mac Apple Silicon, Ollama ≥ 0.40.11).
-          Voix féminine « Noémie », 141 Mo en mémoire, plus de 100× le temps réel.
-  piper   Piper (Linux, Mac, Windows), sur le processeur. Voix féminine « Siwis »,
-          63 Mo, téléchargée une seule fois. Naturelle et rapide même sur un vieux PC.
+          En français, Ollama ne fournit qu'une voix, « default ».
   say     La synthèse intégrée à macOS. Zéro installation.
   ptts    Phonon via le moteur Rust de Gradium (Linux/Mac, compte Hugging Face requis).
   espeak  espeak-ng (Linux, voix robotique mais universelle).
@@ -101,7 +102,7 @@ class VoixPtts(Voix):
 VOIX_PIPER_FR = {
     "fr_FR-siwis-medium": "féminine, la plus naturelle (CC BY 4.0)",
     "fr_FR-siwis-low": "féminine, plus légère et plus rapide (CC BY 4.0)",
-    "fr_FR-upmc-medium": "deux voix, féminine (Jessica) et masculine (Pierre), débit rapide",
+    "fr_FR-upmc-medium": "deux voix : jessica (féminine) et pierre (masculin) (CC BY-SA 4.0)",
     "fr_FR-tom-medium": "masculine, chaleureuse",
     "fr_FR-gilles-low": "masculine",
 }
@@ -131,15 +132,27 @@ def preparer_voix_piper(nom: str, dossier: Path) -> Path:
 
 
 class VoixPiper(Voix):
-    def __init__(self, nom: str, dossier: Path, debit: float = 1.0) -> None:
+    def __init__(self, nom: str, dossier: Path, debit: float = 1.0, locuteur: str = "") -> None:
         from piper import PiperVoice, SynthesisConfig
 
         self._voix = PiperVoice.load(str(preparer_voix_piper(nom, dossier)))
+        # Certaines voix en contiennent plusieurs (upmc : jessica et pierre).
+        self.locuteurs = dict(getattr(self._voix.config, "speaker_id_map", None) or {})
+        numero, prenom = None, nom.split("-")[1] if nom.count("-") >= 2 else nom
+        if self.locuteurs:
+            choix = locuteur.strip().lower()
+            if choix in self.locuteurs:
+                numero, prenom = self.locuteurs[choix], choix
+            else:
+                if choix:
+                    log.warning("Locuteur « %s » absent de %s (disponibles : %s) : voix par défaut.",
+                                locuteur, nom, ", ".join(self.locuteurs))
+                defaut = getattr(self._voix.config, "default_speaker_id", 0)
+                prenom = next((n for n, i in self.locuteurs.items() if i == defaut), prenom)
         # length_scale > 1 ralentit la voix : c'est l'inverse du débit.
-        self._reglages = SynthesisConfig(length_scale=1.0 / max(0.5, min(2.0, debit)))
+        self._reglages = SynthesisConfig(speaker_id=numero, length_scale=1.0 / max(0.5, min(2.0, debit)))
         self.freq = int(self._voix.config.sample_rate)
-        prenom = nom.split("-")[1].capitalize() if nom.count("-") >= 2 else nom
-        self.nom = f"Piper · {prenom}"
+        self.nom = f"Piper · {prenom.capitalize()}"
 
     def synthese(self, texte: str) -> Iterator[np.ndarray]:
         for morceau in self._voix.synthesize(texte, syn_config=self._reglages):
@@ -193,7 +206,7 @@ def _creer(moteur: str, config: Config, llm: Ollama) -> Voix:
     if moteur == "ollama":
         return VoixOllama(llm, v.modele_tts, v.voix)
     if moteur == "piper":
-        return VoixPiper(v.voix_piper, config.dossier / "voix", v.debit)
+        return VoixPiper(v.voix_piper, config.dossier / "voix", v.debit, v.locuteur_piper)
     if moteur == "say":
         if not shutil.which("say"):
             raise RuntimeError("la commande say n'existe que sur macOS")
@@ -212,16 +225,17 @@ def _creer(moteur: str, config: Config, llm: Ollama) -> Voix:
 
 
 def moteurs_possibles(config: Config, llm: Ollama) -> list[str]:
-    """Ordre de préférence selon la machine."""
+    """Ordre de préférence selon la machine : Piper (voix Jessica) d'abord, puis Phonon
+    sur Mac (une seule voix française dans Ollama), puis les voix du système."""
     ordre: list[str] = []
+    if _importable("piper"):
+        ordre.append("piper")
     if IS_APPLE_SILICON:
         try:
             if "speech" in llm.capacites(config.voix.modele_tts):
                 ordre.append("ollama")
         except Exception:
-            log.info("Phonon indisponible dans Ollama : repli sur Piper.")
-    if _importable("piper"):
-        ordre.append("piper")
+            log.info("Phonon indisponible dans Ollama.")
     if IS_MAC:
         ordre.append("say")
     if _importable("ptts"):
