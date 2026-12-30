@@ -17,15 +17,34 @@ from __future__ import annotations
 
 import argparse
 import logging
+import os
 import shutil
 import socket
 import sys
+import threading
 import time
 
 from jarvis import __version__
 from jarvis.config import PACKAGE_DIR, Config
 from jarvis.ui_terminal import (AffichageTerminal, arc, banniere, blanc, confirmer_terminal, dore, gris,
                                 ligne_etat, pale, rouge, vert)
+
+
+def _arreter_et_quitter(assistant, message: str) -> None:
+    """Arrête Jarvis puis quitte pour de bon. Sur Mac, un flux audio CoreAudio ou un calcul
+    MLX encore en cours dans un fil peut bloquer la fin de Python après Ctrl+C : un minuteur
+    de secours coupe tout au bout de 5 s, et la sortie finale ne dépend plus de ces fils."""
+    secours = threading.Timer(5.0, os._exit, args=(0,))
+    secours.daemon = True
+    secours.start()
+    print(gris("\n  Arrêt en cours…"), flush=True)
+    try:
+        assistant.arreter()
+    finally:
+        print(gris(message), flush=True)
+        logging.shutdown()
+        sys.stderr.flush()
+        os._exit(0)
 
 
 def _config() -> Config:
@@ -91,8 +110,7 @@ def cmd_hud(args) -> int:
     except KeyboardInterrupt:
         pass
     finally:
-        assistant.arreter()
-        print(gris("\n  Jarvis s'est arrêté. À bientôt.\n"))
+        _arreter_et_quitter(assistant, "  Jarvis s'est arrêté. À bientôt.\n")
     return 0
 
 
@@ -179,9 +197,9 @@ def cmd_vocal(args) -> int:
     AffichageTerminal(assistant.bus, vocal=True)
     assistant.demarrer()
     _afficher_composants(assistant)
-    _attendre_prechauffage(assistant)
-    print(gris("  Vous pouvez aussi taper une question puis Entrée.\n"))
     try:
+        _attendre_prechauffage(assistant)
+        print(gris("  Vous pouvez aussi taper une question puis Entrée.\n"))
         while True:
             texte = input().strip()
             if not texte:
@@ -193,8 +211,7 @@ def cmd_vocal(args) -> int:
             assistant.demander(texte)
     except (EOFError, KeyboardInterrupt):
         pass
-    assistant.arreter()
-    print(gris("\n  À bientôt.\n"))
+    _arreter_et_quitter(assistant, "  À bientôt.\n")
     return 0
 
 

@@ -52,7 +52,15 @@ class Oreilles:
         self._fil.start()
 
     def arreter(self) -> None:
+        """Arrête l'écoute et ferme le micro. Un flux CoreAudio laissé ouvert peut empêcher
+        Python de se terminer sur Mac : Ctrl+C semblait alors sans effet."""
         self._stop.set()
+        if self._fil.is_alive() and self._fil is not threading.current_thread():
+            self._fil.join(timeout=1.5)
+        try:
+            self.micro.arreter()
+        except Exception as e:
+            log.debug("Fermeture du micro : %s", e)
 
     def declencher(self, attente_s: float = 8.0) -> None:
         """Écoute immédiate (bouton micro / barre d'espace du HUD)."""

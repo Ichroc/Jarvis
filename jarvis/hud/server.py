@@ -21,6 +21,7 @@ import json
 import logging
 import re
 import secrets
+import sys
 import threading
 import webbrowser
 from pathlib import Path
@@ -170,7 +171,9 @@ def lancer(assistant: "Assistant", port: int = 7777, ouvrir: bool = True) -> Non
     jeton = secrets.token_urlsafe(24)
     app = creer_app(assistant, jeton, port)
     url = f"http://127.0.0.1:{port}/?t={jeton}"
-    print(f"\n  HUD de Jarvis : {url}\n  (lien personnel : ne le partage pas)\n")
+    touches = "Control (⌃) + C" if sys.platform == "darwin" else "Ctrl + C"
+    print(f"\n  HUD de Jarvis : {url}\n  (lien personnel : ne le partage pas)\n"
+          f"  Pour arrêter Jarvis : clique dans ce terminal, puis {touches}.\n")
     if ouvrir:
         threading.Timer(1.2, lambda: webbrowser.open(url)).start()
     uvicorn.run(app, host="127.0.0.1", port=port, log_level="warning", ws="auto")

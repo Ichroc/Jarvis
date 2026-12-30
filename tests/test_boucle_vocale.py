@@ -167,3 +167,10 @@ def test_hey_jarvis_interrompt_la_parole(config, faux_ollama):
     assert attendre(lambda: a.etat == "ecoute", 5)
     assert lente.phrases == []  # la tirade a été coupée
     a.arreter()
+
+
+def test_arret_ferme_le_micro(config, faux_ollama):
+    # Un flux micro laissé ouvert peut bloquer la fin de Python sur Mac (Ctrl+C sans effet).
+    a, _, _, micro, _ = assemble(config, faux_ollama, [])
+    a.arreter()
+    assert micro._stop.is_set() and not a.oreilles._fil.is_alive()
