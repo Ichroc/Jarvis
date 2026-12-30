@@ -42,6 +42,11 @@ def _arreter_et_quitter(assistant, message: str) -> None:
         assistant.arreter()
     finally:
         print(gris(message), flush=True)
+        if "multiprocessing.util" in sys.modules:  # libère le sémaphore de tqdm (Whisper) : pas d'avertissement
+            try:
+                sys.modules["multiprocessing.util"]._run_finalizers(0)
+            except Exception:
+                pass
         logging.shutdown()
         sys.stderr.flush()
         os._exit(0)

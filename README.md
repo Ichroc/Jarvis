@@ -203,7 +203,7 @@ jarvis/
 │   ├── hud/                      serveur local sécurisé + interface
 │   ├── doctor.py · bench.py      diagnostic et mesures
 │   └── assets/                   modèles ONNX embarqués, configuration exemple
-├── tests/                        149 tests, dont un faux serveur Ollama
+├── tests/                        154 tests, dont un faux serveur Ollama
 └── docs/                         guide, machines, sécurité, captures
 ```
 
@@ -219,6 +219,7 @@ jarvis/
 | La voix est celle de macOS, pas Jessica | Lance `uv sync` (installe Piper), puis `jarvis voix --essayer fr_FR-upmc-medium` : la voix se télécharge. |
 | « Voix … inconnue de phonon:fr » | Ollama ne fournit qu'une voix française Phonon : mets `voix = ""` dans `[voix]`. |
 | Réponses lentes | Demande « Comment va mon Mac ? » : si la mémoire d'échange grimpe, passe au profil Éco. |
+| « Oreilles indisponibles : Internal PortAudio error -9986 » | CoreAudio a refusé le micro. Jarvis réessaie seul (16 kHz, puis 48 kHz). Si ça persiste : ferme les applications qui utilisent le micro (visio, dictée), choisis « Micro MacBook Air » dans Réglages Système > Son > Entrée, puis relance Jarvis. |
 | Ctrl+C ne ferme pas Jarvis | Clique d'abord dans la fenêtre du Terminal (pas dans le navigateur), puis **Control (⌃) + C**, pas Cmd (⌘) + C. Jarvis s'arrête en 5 s au plus. En dernier recours : `lsof -ti tcp:7777 \| xargs kill`. |
 | « Le port 7777 est déjà utilisé » | Jarvis tourne déjà, ou lance `jarvis --port 7778`. |
 | Jarvis ne voit pas ton écran | Autorise ton terminal dans Réglages Système > Enregistrement de l'écran. |
@@ -227,7 +228,7 @@ jarvis/
 ## Tests
 
 ```bash
-uv run pytest        # 149 tests, environ 30 secondes, sans micro ni modèle réel
+uv run pytest        # 154 tests, environ 30 secondes, sans micro ni modèle réel
 ```
 
 Les mêmes tests tournent automatiquement sur GitHub à chaque modification ([GitHub Actions](.github/workflows/tests.yml)) : c'est ce qu'indique le badge en haut de cette page.

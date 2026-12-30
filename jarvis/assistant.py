@@ -67,6 +67,7 @@ class Assistant:
         self._actif = False
         self.prechauffage_fini = threading.Event()
         self._detail_cerveau = ""
+        self._micro = None
 
     # ================================================================== cycle de vie
     def demarrer(self) -> None:
@@ -92,6 +93,7 @@ class Assistant:
             self.composants["voix"] = {"ok": None, "desactive": True, "nom": "désactivée"}
         if self.avec_oreilles:
             self.composants["oreilles"] = {"ok": None, "nom": "chargement…"}
+            self._ouvrir_micro()
             threading.Thread(target=self._preparer_oreilles, name="jarvis-chargement", daemon=True).start()
         else:
             self.composants["oreilles"] = {"ok": None, "desactive": True, "nom": "désactivées"}
@@ -134,6 +136,8 @@ class Assistant:
         self.interrompre()
         if self.oreilles:
             self.oreilles.arreter()
+        elif self._micro:  # micro ouvert, mais Ctrl+C avant la fin du chargement de Whisper
+            self._micro.arreter()
         if self.orateur:
             self.orateur.fermer()
         self.planificateur.arreter()
@@ -183,6 +187,16 @@ class Assistant:
             self.composants["voix"] = {"ok": False, "nom": "indisponible", "detail": str(e)}
             self.bus.publier("avertissement", texte=f"Voix indisponible : {e}")
 
+    def _ouvrir_micro(self) -> None:
+        """Ouvre le micro tout de suite, sur le fil principal, avant de charger Whisper et le
+        cerveau : sur Mac, CoreAudio l'accepte mieux ainsi qu'en plein chargement des modèles."""
+        try:
+            from jarvis.voice.audio import Micro
+            self._micro = Micro(self.config.oreilles.micro)
+            self._micro.demarrer()
+        except Exception as e:
+            log.info("Micro pas encore ouvert (%s) : nouvel essai après le chargement.", e)
+
     def _preparer_oreilles(self) -> None:
         try:
             from jarvis.voice.audio import Micro
@@ -196,7 +210,8 @@ class Assistant:
             transcripteur.prechauffer()
             detecteur = DetecteurMotActivation(seuil=o.seuil_activation) if o.mot_activation else None
             enregistreur = Enregistreur(SileroVAD(), seuil=o.seuil_voix, silence_fin_ms=o.silence_fin_ms)
-            self.oreilles = Oreilles(self, Micro(o.micro), detecteur, enregistreur, transcripteur)
+            micro = getattr(self, "_micro", None) or Micro(o.micro)
+            self.oreilles = Oreilles(self, micro, detecteur, enregistreur, transcripteur)
             self.oreilles.demarrer()
             self.composants["oreilles"] = {"ok": True, "nom": transcripteur.nom,
                                            "detail": "« Hey Jarvis » actif" if detecteur else "bouton micro"}
@@ -204,6 +219,8 @@ class Assistant:
                 self.changer_etat("veille")
         except Exception as e:
             log.warning("Oreilles indisponibles : %s", e)
+            if getattr(self, "_micro", None):
+                self._micro.arreter()
             self.oreilles = None
             self.composants["oreilles"] = {"ok": False, "nom": "indisponibles", "detail": str(e)}
             self.bus.publier("avertissement", texte=f"Écoute vocale indisponible : {e}")

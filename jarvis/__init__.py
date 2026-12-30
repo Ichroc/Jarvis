@@ -5,4 +5,4 @@ Le cerveau (Qwen3.5), les oreilles (Whisper) et la voix (Piper) tournent
 sur la machine : aucune conversation ne quitte l'ordinateur.
 """
 
-__version__ = "1.3.1"
+__version__ = "1.3.2"
